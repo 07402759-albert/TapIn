@@ -1,0 +1,20 @@
+{
+  "conditions": [],
+  "parameters": {
+    "qr_valid_minutes": {
+      "defaultValue": {
+        "value": "5"
+      },
+      "description": "How long a shown QR code stays valid.",
+      "valueType": "NUMBER"
+    },
+    "late_after_minutes": {
+      "defaultValue": {
+        "value": "15"
+      },
+      "description": "Minutes after the session starts before a scan counts as Late.",
+      "valueType": "NUMBER"
+    }
+  },
+  "parameterGroups": {}
+}

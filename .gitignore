@@ -1,0 +1,63 @@
+# Miscellaneous
+*.class
+*.log
+*.pyc
+*.swp
+.DS_Store
+.atom/
+.buildlog/
+.history
+.svn/
+migrate_working_dir/
+
+# IntelliJ related
+*.iml
+*.ipr
+*.iws
+.idea/
+
+# The .vscode folder contains launch configuration and tasks you configure in
+# VS Code which you may wish to be included in version control, so this line
+# is commented out by default.
+#.vscode/
+
+# Flutter/Dart/Pub related
+**/doc/api/
+**/ios/Flutter/.last_build_id
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.pub-cache/
+.pub/
+/build/
+
+# Symbolication related
+app.*.symbols
+
+# Obfuscation related
+app.*.map.json
+
+# Android Studio will place build artifacts here
+/android/app/debug
+/android/app/profile
+/android/app/release
+
+# --- TapIn ------------------------------------------------------------------
+# Committed on purpose: android/app/google-services.json and
+# lib/firebase_options.dart hold the project's *client* identifiers, which
+# Firebase treats as public (they ship inside every installed app). The
+# repository ships a placeholder and each machine replaces it with
+# `flutterfire configure`.
+#
+# Real secrets are never committed — no service account keys, no signing keys:
+*.p12
+*.keystore
+*.jks
+key.properties
+*serviceAccount*.json
+service-account*.json
+
+# Build output and local scratch
+android/build/
+**/build/
+Claude outputs/

@@ -1,0 +1,36 @@
+name: tapin
+description: "TapIn — QR code attendance for classrooms (CC105 final output)."
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.4.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.8
+
+  # Firebase (Integrate: Authentication, Cloud Firestore, Remote Config)
+  firebase_core: ^3.6.0
+  firebase_auth: ^5.3.1
+  cloud_firestore: ^5.4.4
+  firebase_remote_config: ^5.1.3
+
+  # State management
+  provider: ^6.1.2
+
+  # QR: teacher shows the code, student scans it
+  qr_flutter: ^4.1.0
+  mobile_scanner: ^5.2.3
+
+  # Dates and times on the attendance screens
+  intl: ^0.19.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+
+flutter:
+  uses-material-design: true

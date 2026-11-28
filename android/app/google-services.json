@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "947194049543",
+    "project_id": "tapin-fb528",
+    "storage_bucket": "tapin-fb528.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:947194049543:android:989f29915bb0b4488b66a2",
+        "android_client_info": {
+          "package_name": "com.tapin.tapin"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBzf1_lzWGB15uSLWOu72huYJ5NGtBTyk8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

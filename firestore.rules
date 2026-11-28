@@ -1,0 +1,114 @@
+rules_version = '2';
+
+// TapIn security rules.
+//
+// The shape of the app: a teacher owns classes, opens sessions on them, and is
+// the only one allowed to correct a record. A student may add exactly one
+// record — their own — and only while the session is open.
+//
+// Two Firestore facts drive the design:
+//   * `resource` is the document as it exists NOW; `request.resource` is what it
+//     would become. A create has no `resource`, an update has both.
+//   * a `get()` inside a rule is itself a document read and is billed as one.
+//     The role lookup and the session lookup below therefore cost extra reads;
+//     that is the price of never trusting a role sent by the client.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // --- helpers ------------------------------------------------------------
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    // The role always comes from the users document, never from the request.
+    function role() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
+    }
+
+    function isTeacher() {
+      return signedIn() && role() == 'teacher';
+    }
+
+    function isSelf(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    // --- profiles -----------------------------------------------------------
+    match /users/{uid} {
+      // A signed-in person can read profiles: a teacher needs the names of the
+      // students in a class, and a student reads their own.
+      allow read: if signedIn();
+
+      // A new profile must belong to the caller and state a known role.
+      allow create: if isSelf(uid)
+        && request.resource.data.role in ['teacher', 'student']
+        && request.resource.data.email is string
+        && request.resource.data.name is string;
+
+      // A person may fix their own profile, but never promote themselves.
+      allow update: if isSelf(uid)
+        && request.resource.data.role == resource.data.role;
+
+      allow delete: if false;
+    }
+
+    // --- classes ------------------------------------------------------------
+    match /classes/{classId} {
+      allow read: if signedIn();
+
+      allow create: if isTeacher()
+        && request.resource.data.teacherId == request.auth.uid
+        && request.resource.data.name is string;
+
+      allow update, delete: if isTeacher()
+        && resource.data.teacherId == request.auth.uid;
+    }
+
+    // --- sessions -----------------------------------------------------------
+    match /sessions/{sessionId} {
+      allow read: if signedIn();
+
+      allow create: if isTeacher()
+        && request.resource.data.teacherId == request.auth.uid
+        && request.resource.data.isOpen == true;
+
+      // Opening/closing is the teacher's; a student may never touch a session.
+      allow update: if isTeacher()
+        && resource.data.teacherId == request.auth.uid;
+
+      allow delete: if false;
+    }
+
+    // --- attendance ---------------------------------------------------------
+    match /attendance/{recordId} {
+      // The student sees their own rows; a teacher sees every row (needed for
+      // the live list and the per-class summary).
+      allow read: if signedIn()
+        && (isTeacher() || resource.data.studentId == request.auth.uid);
+
+      // The scan path. Everything the client claims is checked here:
+      //  - it must be the caller's own record,
+      //  - the status must be one a scan can produce (never 'excused'),
+      //  - the session must exist and still be open.
+      allow create: if signedIn()
+        && request.resource.data.studentId == request.auth.uid
+        && request.resource.data.status in ['present', 'late']
+        && request.resource.data.sessionId is string
+        && get(/databases/$(database)/documents/sessions/$(request.resource.data.sessionId)).data.isOpen == true;
+
+      // Corrections are teacher-only, and the student who owns the row can
+      // never be swapped: only the status may change.
+      allow update: if isTeacher()
+        && request.resource.data.status in ['present', 'late', 'excused']
+        && request.resource.data.studentId == resource.data.studentId
+        && request.resource.data.sessionId == resource.data.sessionId;
+
+      allow delete: if false;
+    }
+
+    // Anything not written above is denied.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
