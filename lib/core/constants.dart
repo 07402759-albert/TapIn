@@ -14,6 +14,7 @@ class AppConstants {
   static const String classesCollection = 'classes';
   static const String sessionsCollection = 'sessions';
   static const String attendanceCollection = 'attendance';
+  static const String classStudentsSubcollection = 'students';
 
   // --- Remote Config keys ---------------------------------------------------
   // The defaults below are used before the first successful fetch and when the

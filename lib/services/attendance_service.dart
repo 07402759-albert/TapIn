@@ -182,6 +182,8 @@ class AttendanceService {
       );
     }
 
+    await _updateRoster(session: session, student: student, moment: moment);
+
     return ScanResult(
       outcome: ScanOutcome.marked,
       status: status,
@@ -212,6 +214,37 @@ class AttendanceService {
       return existing.exists;
     } on FirebaseException {
       return false;
+    }
+  }
+
+  /// Class roster subcollection: `classes/{classId}/students/{studentUid}`.
+  ///
+  /// Merge-set so the first scan creates the row and later scans update it.
+  /// The attendance record is already saved by the time this runs, so a roster
+  /// failure is swallowed rather than turning a good scan into an error.
+  Future<void> _updateRoster({
+    required SessionModel session,
+    required AppUser student,
+    required DateTime moment,
+  }) async {
+    try {
+      await _db
+          .collection(AppConstants.classesCollection)
+          .doc(session.classId)
+          .collection(AppConstants.classStudentsSubcollection)
+          .doc(student.uid)
+          .set(
+        <String, dynamic>{
+          'studentId': student.uid,
+          'studentName': student.name,
+          'studentNumber': student.studentNumber ?? '',
+          'lastScanAt': Timestamp.fromDate(moment),
+          'scanCount': FieldValue.increment(1),
+        },
+        SetOptions(merge: true),
+      );
+    } on FirebaseException {
+      // Best effort: the roster is a convenience, the attendance row is the record.
     }
   }
 
