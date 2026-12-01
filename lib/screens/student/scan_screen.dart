@@ -1,4 +1,6 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:provider/provider.dart';
 
@@ -66,12 +68,38 @@ class _ScanViewState extends State<_ScanView> {
   }
 
   Future<void> _onDetect(BarcodeCapture capture) async {
-    if (_handling) {
-      return;
-    }
     final String? raw =
         capture.barcodes.isEmpty ? null : capture.barcodes.first.rawValue;
     if (raw == null || raw.isEmpty) {
+      return;
+    }
+    await _handleRaw(raw);
+  }
+
+  /// Debug builds only: an emulator camera cannot see a QR code shown on the
+  /// same (or another) emulator, so the teacher's "Copy code" text can be
+  /// pasted here instead. It goes through exactly the same checks as a scan.
+  Future<void> _enterCodeManually() async {
+    if (_handling) {
+      return;
+    }
+    final ClipboardData? clip = await Clipboard.getData(Clipboard.kTextPlain);
+    if (!mounted) {
+      return;
+    }
+    final String? raw = await showDialog<String>(
+      context: context,
+      builder: (BuildContext context) =>
+          _PasteCodeDialog(initial: clip?.text?.trim() ?? ''),
+    );
+    if (raw == null || raw.isEmpty || !mounted) {
+      return;
+    }
+    await _handleRaw(raw);
+  }
+
+  Future<void> _handleRaw(String raw) async {
+    if (_handling) {
       return;
     }
     _handling = true;
@@ -112,8 +140,19 @@ class _ScanViewState extends State<_ScanView> {
       appBar: AppBar(
         backgroundColor: Colors.black,
         foregroundColor: Colors.white,
-        title: const Text('Scan the code'),
+        // The theme's titleTextStyle sets a dark colour that would otherwise
+        // win over foregroundColor and vanish against the black bar.
+        title: const Text(
+          'Scan the code',
+          style: TextStyle(color: Colors.white),
+        ),
         actions: <Widget>[
+          if (kDebugMode)
+            IconButton(
+              tooltip: 'Paste code (testing)',
+              onPressed: _enterCodeManually,
+              icon: const Icon(Icons.content_paste),
+            ),
           IconButton(
             tooltip: 'Torch',
             onPressed: () => _controller.toggleTorch(),
@@ -126,8 +165,7 @@ class _ScanViewState extends State<_ScanView> {
           MobileScanner(
             controller: _controller,
             onDetect: _onDetect,
-            errorBuilder: (BuildContext context, MobileScannerException error,
-                Widget? child) {
+            errorBuilder: (BuildContext context, MobileScannerException error) {
               return _CameraProblem(message: error.errorDetails?.message);
             },
           ),
@@ -238,6 +276,55 @@ class _ScanViewState extends State<_ScanView> {
     return user.studentNumber == null
         ? 'Signed in as ${user.name}'
         : 'Signed in as ${user.name} · ${user.studentNumber}';
+  }
+}
+
+/// Owns its controller so it is disposed only after the dialog's closing
+/// animation has finished; disposing it as soon as showDialog returns crashes
+/// the still-animating TextField.
+class _PasteCodeDialog extends StatefulWidget {
+  const _PasteCodeDialog({required this.initial});
+
+  final String initial;
+
+  @override
+  State<_PasteCodeDialog> createState() => _PasteCodeDialogState();
+}
+
+class _PasteCodeDialogState extends State<_PasteCodeDialog> {
+  late final TextEditingController _field =
+      TextEditingController(text: widget.initial);
+
+  @override
+  void dispose() {
+    _field.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Paste a code (testing)'),
+      content: TextField(
+        controller: _field,
+        autofocus: true,
+        minLines: 2,
+        maxLines: 5,
+        decoration: const InputDecoration(
+          hintText: 'Paste the text from the teacher\'s "Copy code" button',
+        ),
+      ),
+      actions: <Widget>[
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop(_field.text.trim()),
+          child: const Text('Submit'),
+        ),
+      ],
+    );
   }
 }
 

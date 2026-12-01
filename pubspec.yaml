@@ -22,7 +22,7 @@ dependencies:
 
   # QR: teacher shows the code, student scans it
   qr_flutter: ^4.1.0
-  mobile_scanner: ^5.2.3
+  mobile_scanner: ^7.5.0
 
   # Dates and times on the attendance screens
   intl: ^0.19.0

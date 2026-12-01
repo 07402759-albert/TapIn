@@ -163,7 +163,13 @@ flutterfire configure    # replaces firebase_options.dart + google-services.json
 
 - QR payloads are not signed (see above).
 - No student enrolment table: a class sees only students who scanned.
-- An emulator without a camera cannot exercise the scan screen.
+- An emulator camera cannot scan the teacher's QR code. Debug builds only
+  add "Copy code (testing)" on the live session screen and "Paste code" on the
+  scan screen; the pasted text goes through the same checks as a real scan.
+  Release builds do not show either.
+- `mobile_scanner` must stay on 7.x or newer: 5.x bundles ML Kit libraries
+  that are not 16 KB page-aligned and trigger a compatibility warning on
+  Android 15+ devices and API 35+ emulators.
 - The committed `google-services.json` and `firebase_options.dart` are
   placeholders; the app compiles and opens but cannot sign in until they are
   replaced with a real project's values.

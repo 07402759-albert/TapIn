@@ -1,6 +1,8 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
@@ -426,6 +428,30 @@ class _QrPanel extends StatelessWidget {
               ),
             ],
           ),
+          // Debug builds only: lets a student account on an emulator (which
+          // cannot point a camera at this screen) paste the code instead.
+          if (kDebugMode) ...<Widget>[
+            Gaps.h8,
+            TextButton.icon(
+              onPressed: () async {
+                await Clipboard.setData(
+                  ClipboardData(text: payload.encode()),
+                );
+                if (!context.mounted) {
+                  return;
+                }
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      'Code copied. It stays valid for $validMinutes min.',
+                    ),
+                  ),
+                );
+              },
+              icon: const Icon(Icons.copy, size: 16),
+              label: const Text('Copy code (testing)'),
+            ),
+          ],
         ],
       ),
     );
